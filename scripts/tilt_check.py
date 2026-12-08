@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Suggest straightening for newly sorted photos (never changes the photos).
+
+Usage:
+  python3 tilt_check.py <trip folder> <photo> [<photo> ...]
+      Called by the sorter for new photos. Photos that have a near-identical
+      shot in the same day folder are NOT tilt-checked yet: they are listed in
+      "Near-identical - to pick/pending.txt" until the keeper is chosen.
+  python3 tilt_check.py <trip folder> --keepers <photo> [...]
+      Tilt-check photos already chosen as keepers (skips the similarity step).
+
+Settings live in "<trip folder>/.albuminator_settings.json":
+  tilt_min_percent  - suggest a fix only above this slope (default 8 % = about 4.6 degrees)
+  horizon_min_percent - same, for sea horizons, which show tilt much more (default 3 %)
+  tilt_max_percent  - ignore anything steeper, usually deliberate (default 27 % = about 15 degrees)
+For each photo with a tilt in range it writes a before/after preview into
+"<trip folder>/Tilt review/" and a line to suggestions.txt.
+"""
+import json, math, os, sys
+import numpy as np, cv2
+from PIL import Image, ImageOps, ImageDraw, ImageFont
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+except ImportError:
+    pass
+
+DEFAULTS = {'tilt_min_percent': 8.0, 'horizon_min_percent': 3.0, 'tilt_max_percent': 27.0, 'burst_seconds': 15}
+IMAGE = {'.heic', '.heif', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp', '.dng'}
+
+
+def settings(folder):
+    p = os.path.join(folder, '.albuminator_settings.json')
+    cfg = dict(DEFAULTS)
+    if os.path.exists(p):
+        try:
+            cfg.update(json.load(open(p)))
+        except Exception:
+            pass
+    return cfg
+
+
+def pct_to_deg(p):
+    return math.degrees(math.atan(p / 100.0))
+
+
+def sea_horizon(path):
+    """Angle of a sea/sky horizon, or None. Needs blue, saturated sky or sea above the line."""
+    rgb = np.array(ImageOps.exif_transpose(Image.open(path)).convert('RGB'))
+    s = 1000 / max(rgb.shape[:2]); rgb = cv2.resize(rgb, None, fx=s, fy=s); H, W = rgb.shape[:2]
+    g = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32), (0, 0), 2)
+    gy = np.abs(cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=5)); gx = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=5))
+    y0, y1 = int(H * 0.05), int(H * 0.75)
+    pts = []
+    for x in range(int(W * 0.03), int(W * 0.97), max(1, W // 80)):
+        col = gy[y0:y1, x] - 0.5 * gx[y0:y1, x]
+        pts.append((x, int(np.argmax(col)) + y0))
+    pts = np.array(pts, float); rng = np.random.default_rng(0); best = None
+    for _ in range(400):
+        i, j = rng.choice(len(pts), 2, replace=False)
+        if pts[i, 0] == pts[j, 0]: continue
+        m = (pts[j, 1] - pts[i, 1]) / (pts[j, 0] - pts[i, 0])
+        if abs(m) > 0.4: continue
+        b = pts[i, 1] - m * pts[i, 0]; inl = np.abs(pts[:, 1] - (m * pts[:, 0] + b)) < H * 0.012
+        if best is None or inl.sum() > best.sum(): best = inl
+    if best is None or best.sum() < len(pts) * 0.35: return None
+    P = pts[best]; m, b = np.polyfit(P[:, 0], P[:, 1], 1)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV); xm = W // 2; ym = int(m * xm + b)
+    above = hsv[max(0, ym - 60):max(1, ym - 8), int(W * 0.1):int(W * 0.9)]
+    below = hsv[ym + 8:ym + 60, int(W * 0.1):int(W * 0.9)]
+    if above.size == 0 or below.size == 0: return None
+    if not (80 <= np.median(below[..., 0]) <= 135 and np.median(below[..., 1]) > 30): return None
+    return float(np.degrees(np.arctan(m)))
+
+
+def estimate(path):
+    try:
+        h = sea_horizon(path)
+        if h is not None:
+            return h
+    except Exception:
+        pass
+    a = np.array(ImageOps.exif_transpose(Image.open(path)).convert('L'))
+    s = 1200 / max(a.shape)
+    a = cv2.resize(a, None, fx=s, fy=s)
+    H, W = a.shape
+    e = cv2.Canny(cv2.GaussianBlur(a, (3, 3), 0), 40, 120)
+    L = cv2.HoughLinesP(e, 1, np.pi / 720, 50, minLineLength=min(H, W) * 0.12, maxLineGap=6)
+    hz, vt = [], []
+    if L is not None:
+        for x1, y1, x2, y2 in L[:, 0]:
+            ang = (np.degrees(np.arctan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
+            ln = float(np.hypot(x2 - x1, y2 - y1))
+            if abs(ang) < 10:
+                hz.append((ang, ln))
+            elif abs(abs(ang) - 90) < 10:
+                vt.append(((ang - 90 if ang > 0 else ang + 90), ln))
+
+    def wmed(v):
+        v = sorted(v); tot = sum(l for _, l in v); c = 0
+        for a_, l in v:
+            c += l
+            if c >= tot / 2:
+                return a_
+
+    if len(vt) >= 8:      # poles, walls, door frames: most reliable
+        return wmed(vt)
+    if len(hz) >= 10:     # horizons, pool edges
+        return wmed(hz)
+    # Sea horizon: one long, nearly level line in the upper part of the photo
+    L2 = cv2.HoughLinesP(e, 1, np.pi / 720, 80, minLineLength=W * 0.4, maxLineGap=W * 0.03)
+    if L2 is not None:
+        cands = []
+        for x1, y1, x2, y2 in L2[:, 0]:
+            ang = float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
+            if abs(ang) < 15 and max(y1, y2) < H * 0.7:
+                cands.append((float(np.hypot(x2 - x1, y2 - y1)), min(y1, y2), ang))
+        if cands:
+            cands.sort(key=lambda c: c[1])
+            return cands[0][2]
+    return None
+
+
+BURST_SECONDS = 15
+
+
+def orient(path):
+    w, h = ImageOps.exif_transpose(Image.open(path)).size
+    return w > h
+
+
+def fingerprint(path):
+    im = Image.open(path)
+    ts = im.getexif().get_ifd(0x8769).get(36867)
+    im.draft('L', (64, 64))
+    px = list(ImageOps.exif_transpose(im).convert('L').resize((9, 8)).getdata())
+    h = 0
+    for r in range(8):
+        for c in range(8):
+            h = h << 1 | (px[r * 9 + c] > px[r * 9 + c + 1])
+    return h, ts
+
+
+def has_near_identical(path):
+    """True if another photo in the same day folder looks almost the same."""
+    d = os.path.dirname(path)
+    try:
+        h, ts = fingerprint(path)
+    except Exception:
+        return False
+    for f in os.listdir(d):
+        q = os.path.join(d, f)
+        if q == path or os.path.splitext(f)[1].lower() not in IMAGE:
+            continue
+        try:
+            h2, ts2 = fingerprint(q)
+        except Exception:
+            continue
+        dist = bin(h ^ h2).count('1')
+        if dist <= 3:
+            return True
+        # Burst: taken within a few seconds of each other (even if the
+        # framing or orientation changed slightly)
+        if ts and ts2:
+            try:
+                from datetime import datetime
+                gap = abs((datetime.strptime(ts, '%Y:%m:%d %H:%M:%S') -
+                           datetime.strptime(ts2, '%Y:%m:%d %H:%M:%S')).total_seconds())
+            except Exception:
+                gap = None
+            if gap is not None and gap <= BURST_SECONDS and (dist <= 26 or orient(path) != orient(q)):
+                return True
+    return False
+
+
+def straighten(im, a):
+    w, h = im.size
+    r = im.rotate(a, resample=Image.BICUBIC)
+    t = math.radians(abs(a))
+    s = min(w, h) / (min(w, h) * math.cos(t) + max(w, h) * math.sin(t))
+    nw, nh = w * s, h * s
+    return r.crop((int((w - nw) / 2), int((h - nh) / 2), int((w + nw) / 2), int((h + nh) / 2)))
+
+
+def grid(im):
+    im = im.copy(); d = ImageDraw.Draw(im); w, h = im.size
+    for i in range(1, 6):
+        d.line([(0, h * i / 6), (w, h * i / 6)], fill=(255, 255, 0), width=2)
+        d.line([(w * i / 6, 0), (w * i / 6, h)], fill=(255, 255, 0), width=2)
+    return im
+
+
+def main():
+    folder = sys.argv[1]
+    keepers = '--keepers' in sys.argv
+    photos = [p for p in sys.argv[2:] if p != '--keepers']
+    cfg = settings(folder)
+    global BURST_SECONDS
+    BURST_SECONDS = float(cfg.get('burst_seconds', 15))
+    lo, hi = pct_to_deg(cfg['tilt_min_percent']), pct_to_deg(cfg['tilt_max_percent'])
+
+    pending = []
+    if not keepers:
+        to_check = []
+        for p in photos:
+            (pending if has_near_identical(p) else to_check).append(p)
+        photos = to_check
+        if pending:
+            pd = os.path.join(folder, 'Near-identical - to pick')
+            os.makedirs(pd, exist_ok=True)
+            with open(os.path.join(pd, 'pending.txt'), 'a') as f:
+                for p in pending:
+                    f.write(os.path.relpath(p, folder) + '\n')
+
+    out = os.path.join(folder, 'Tilt review')
+    found = 0
+    for p in photos:
+        try:
+            hz = sea_horizon(p)
+            a = hz if hz is not None else estimate(p)
+        except Exception:
+            continue
+        low = pct_to_deg(cfg.get('horizon_min_percent', 3.0)) if hz is not None else lo
+        if a is None or not (low <= abs(a) <= hi):
+            continue
+        os.makedirs(out, exist_ok=True)
+        im = ImageOps.exif_transpose(Image.open(p)).convert('RGB'); im.thumbnail((1000, 1000))
+        b, s = grid(im), grid(straighten(im, a).resize(im.size))
+        for x in (b, s):
+            x.thumbnail((700, 700))
+        t = Image.new('RGB', (b.width + s.width + 30, b.height + 60), 'white')
+        t.paste(b, (10, 50)); t.paste(s, (b.width + 20, 50))
+        slope = math.tan(math.radians(abs(a))) * 100
+        ImageDraw.Draw(t).text((10, 10), f"{os.path.basename(p)}  tilt {slope:.0f}% ({abs(a):.1f} deg)   before | after",
+                               fill='black', font=ImageFont.load_default(size=28))
+        name = os.path.splitext(os.path.basename(p))[0]
+        t.save(os.path.join(out, f'{name} - before-after.jpg'), quality=82)
+        with open(os.path.join(out, 'suggestions.txt'), 'a') as f:
+            f.write(f'{os.path.relpath(p, folder)}\t{a:.1f}\n')
+        found += 1
+
+    msg = []
+    if found:
+        msg.append(f'Tilt check: {found} photo(s) may need straightening')
+    if pending:
+        msg.append(f'{len(pending)} photo(s) have near-identical shots - pick keepers first, then tilt is checked')
+    print('\n'.join(msg) if msg else 'Tilt check: all straight')
+
+
+if __name__ == '__main__':
+    main()

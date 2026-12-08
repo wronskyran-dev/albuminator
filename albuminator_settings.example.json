@@ -1,0 +1,15 @@
+{
+  "organize": "location_date",
+  "timezone": "Asia/Bangkok",
+  "places": [
+    {"name": "Bangkok", "lat": 13.75, "lon": 100.50, "radius_km": 40}
+  ],
+  "auto_place_names": true,
+  "auto_place_radius_km": 20,
+  "burst_seconds": 15,
+  "tilt_min_percent": 8.0,
+  "horizon_min_percent": 3.0,
+  "tilt_max_percent": 27.0,
+  "keep_people": "Keep people/",
+  "mode": "ask"
+}

@@ -1,0 +1,107 @@
+---
+name: albuminator
+description: Organize a trip's photos and videos on a Mac into place and date folders, pick the best shot of each burst, straighten tilted horizons and clean strangers out of backgrounds, with the user approving or Claude deciding. Use when the user wants to sort, tidy or prepare trip or holiday photos for an album, or says "albuminator".
+---
+
+# Albuminator
+
+Turns a folder of trip photos and videos into a clean album: sorted by place and
+date, one best shot per burst, level horizons, no strangers in the background.
+Nothing is ever deleted: set-aside shots and originals are always kept.
+
+Mac only (v1). Works on the user's computer through the device shell
+(`mcp__remote-devices__device_bash`), and on Photos (Clean Up) through computer use.
+Scripts are in `scripts/` next to this file; copy them into the trip folder's
+`.albuminator/` the first time, and run them with the user's Python
+(`~/Library/Application Support/Albuminator/venv/bin/python3` after setup, otherwise `python3`).
+
+## Start flow (first run on a folder)
+
+Ask these in one go (AskUserQuestion where available), then explain and create:
+
+1. **Which folder?** Suggest the likely one (a recent folder in Pictures, Documents or
+   Desktop full of photos), or accept a path. Request folder access if it isn't connected.
+2. **How to organize?** Default *location + date* (`NN - Place/YYYY-MM-DD`, videos in
+   `NN - Place/Videos/YYYY-MM-DD`). Other choices: *location only*, *date only*.
+3. **Who must never be removed?** Ask exactly: "Please provide photo references of anyone
+   who should not be removed during background cleanup." (family, friends, guides - anyone).
+   Save the photos into `Keep people/` in the trip folder, one file per person, named after them.
+4. **Mode?** *Ask me* (default): every pick, straightening and cleanup waits for approval.
+   *Run independently*: Claude decides, applies, then gives a summary with an easy undo.
+   The user can switch any time ("ask me from now on" / "just do it").
+
+Then, before creating anything, explain the folders in a short list:
+- `NN - Place/` - the album, numbered in trip order
+- `Unsorted or Almost Identical/` - shots set aside from bursts (never deleted)
+- `Originals before modifications/` - untouched copies of every edited photo
+- `Needs location - <date>/` - photos without GPS; rename the folder to `<Place> - <date>`
+- `Duplicates - already sorted/` - exact copies of files already filed
+- `Tilt review/` - before/after previews of suggested straightening
+- `Albuminator report/` - end-of-trip summary and per-place video lists
+
+Write `.albuminator_settings.json` (see `albuminator_settings.example.json`): organize,
+timezone (ask or infer from the GPS of the first photos), known places if the user names
+them, `keep_people`, `mode`. Offer the watcher (`setup/install_watcher.command`, one
+double-click) so new files sort themselves.
+
+## Each new batch
+
+Run these in order. In *Ask me* mode, steps 3 and 4 need approval; step 5 runs only when
+the user says now or tonight. In *Run independently* mode do everything, then report.
+
+1. **Sort.** `python3 scripts/sort_photos.py "<trip>"`. Only loose files at the top of the
+   trip folder move. Never restructure folders the user already has. Report the counts
+   and any `Needs location` folders.
+2. **Best of each burst.** `python3 scripts/burst_groups.py "<trip>" <workdir> <day folders>`
+   finds bursts and makes a first guess. Then **look at every burst yourself** and pick by
+   the user's rules (below). Fix `k` and `why` in data.json. Move the non-keepers to
+   `Unsorted or Almost Identical/<same relative path>`. Publish the review page
+   (`review/index.html` + data.json + `s/` + `b/`) as an artifact so the user sees each
+   keeper beside its alternatives, with the reason, and can press *Keep instead*,
+   *Keep too* or *Set aside*, then *Copy changes* and paste them back. Apply pasted changes.
+3. **Tilt check, keepers only.** `python3 scripts/tilt_check.py "<trip>" --keepers <photos>`
+   writes before/after previews to `Tilt review/`. Sea horizons use the stricter
+   `horizon_min_percent`. Open each preview and confirm the detected line is the real
+   horizon (railings, roofs and beams fool it); drop false ones.
+4. **Stranger scan, keepers only.** Compare every face/person against `Keep people/`.
+   Only those people are protected. Anyone else in the background is a stranger. If
+   unsure who someone is (a child near the family, a guide), **ask**; never guess.
+   Suggest removal only where the background will not be visibly distorted.
+5. **Edits.** Tilt and stranger fixes for the same photo are reviewed and applied together.
+   First copy the original to `Originals before modifications/<same relative path>`.
+   Stranger removal: Photos > import the file > Edit > Clean Up > brush the person >
+   Done > Export (Max JPEG) > replace the file, keeping EXIF and orientation 1.
+   Straightening: `straighten(im, angle)` from tilt_check.py on the exported file,
+   then re-measure to confirm the horizon is level.
+
+## Picking rules (default; learn from the user's swaps)
+
+- A burst = same pose/scene within `burst_seconds` (15 s), even if framing or orientation
+  changed. Split it if the subject changes. Action shots are duplicates only if they show
+  the same moment.
+- Prefer: everyone's eyes open (never keep closed eyes when an open-eyes shot exists) >
+  looking at the camera > smiling > best light and exposure > sharpest.
+- When the user swaps a pick, say what you learned and apply it to the next batches.
+
+## Safety rules
+
+- Never delete. On the device shell `rm` is blocked anyway; move to `_to_delete/` if the
+  user asks to remove something, and tell them.
+- Never edit a photo without a backup in `Originals before modifications/`.
+- Never remove anyone in `Keep people/`, and ask when unsure.
+- Processing stays on the user's Mac; photos are only staged to Claude's workspace for
+  looking at them or building the review page, which stays private to the user.
+
+## End of trip
+
+`python3 scripts/trip_report.py "<trip>"` writes `Albuminator report/report.md` (counts per
+place and day, set aside, edited) and `videos - <place>.txt` lists, ready to become one
+QR code page per place in a printed album. Share the summary with the user.
+
+## Watcher
+
+`setup/install_watcher.command` installs a launch agent per trip folder that runs the
+sorter about a minute after copying stops, plus every 5 minutes as a safety net, and
+leaves `.pending_review` for Claude. `check_watcher.command` writes `setup/status.txt`;
+`uninstall_watcher.command` stops all watchers. If notifications show a batch is
+waiting, continue from step 2.
