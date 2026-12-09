@@ -12,6 +12,7 @@ Usage:
 Settings live in "<trip folder>/.albuminator_settings.json":
   tilt_min_percent  - suggest a fix only above this slope (default 8 % = about 4.6 degrees)
   horizon_min_percent - same, for sea horizons, which show tilt much more (default 3 %)
+  confirmed_min_percent - same, when upright lines and level lines agree (default 5 % = about 3 degrees)
   tilt_max_percent  - ignore anything steeper, usually deliberate (default 27 % = about 15 degrees)
 For each photo with a tilt in range it writes a before/after preview into
 "<trip folder>/Tilt review/" and a line to suggestions.txt.
@@ -25,7 +26,7 @@ try:
 except ImportError:
     pass
 
-DEFAULTS = {'tilt_min_percent': 8.0, 'horizon_min_percent': 3.0, 'tilt_max_percent': 27.0, 'burst_seconds': 15}
+DEFAULTS = {'tilt_min_percent': 8.0, 'horizon_min_percent': 3.0, 'confirmed_min_percent': 5.0, 'tilt_max_percent': 27.0, 'burst_seconds': 15}
 IMAGE = {'.heic', '.heif', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp', '.dng'}
 
 
@@ -115,30 +116,48 @@ def estimate(path, explain=False):
     except Exception:
         pass
     L, W, H = lines(path)
-    floor, vl, vr = [], [], []
+    floor, vl, vr, hz_all = [], [], [], []
     for x1, y1, x2, y2 in L:
         ang = (np.degrees(np.arctan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
         ln = float(np.hypot(x2 - x1, y2 - y1))
+        if abs(ang) < 10:
+            hz_all.append((ang, ln))
         if abs(ang) < 10 and min(y1, y2) > H * 0.55 and ln > W * 0.15:
             floor.append((ang, ln))
         elif abs(abs(ang) - 90) < 10:
             v = ang - 90 if ang > 0 else ang + 90
             (vl if (x1 + x2) / 2 < W / 2 else vr).append((v, ln))
-    fl = wmed(floor) if len(floor) >= 3 else None
+    fl = None
+    if len(floor) >= 3:
+        # floor lines must agree with each other (tile seams do; plate and table
+        # edges seen up close point every which way)
+        fs = sorted(a for a, _ in floor)
+        if fs[3 * len(fs) // 4] - fs[len(fs) // 4] < 1.5:
+            fl = wmed(floor)
+    # long level lines anywhere (balcony rails, roof edges, table edges, ceilings)
+    lev = [(a, l) for a, l in hz_all if l > W * 0.15]
+    hl = wmed(lev) if lev else None
     ve = None
-    if len(vl) >= 3 and len(vr) >= 3:
+    if len(vl) >= 5 and len(vr) >= 5:
         a, b = wmed(vl), wmed(vr)
         ve = (a + b) / 2 if abs(a - b) > 3 else wmed(vl + vr)
     elif len(vl) + len(vr) >= 8:
-        # lines on one side only: trust them only when they all agree closely
-        # (a real crooked photo); a wide spread means perspective
-        vs = sorted(v for v, _ in vl + vr)
+        # lines mostly on one side: trust them when they agree closely, or when a
+        # level line elsewhere in the photo confirms them (a real crooked photo);
+        # a wide spread with nothing confirming it means perspective
+        big = vl if len(vl) >= len(vr) else vr
+        vs = sorted(v for v, _ in big)
         q1, q3 = vs[len(vs) // 4], vs[3 * len(vs) // 4]
-        ve = wmed(vl + vr) if q3 - q1 < 1.5 else None
+        a = wmed(big)
+        if q3 - q1 < 1.5 or (hl is not None and abs(hl - a) < 1.5):
+            ve = a
     if fl is not None and (ve is None or abs(fl - ve) > 2):
         r = ('floor', fl)
     elif ve is not None:
         r = ('verticals', ve)
+        if hl is not None and abs(hl - ve) < 1.5:
+            # two independent references agree: confident, use their average
+            r = ('verticals+level lines', (ve + hl) / 2)
     elif fl is not None:
         r = ('floor', fl)
     else:
@@ -244,7 +263,12 @@ def main():
             how, a = estimate(p, explain=True)
         except Exception:
             continue
-        low = pct_to_deg(cfg.get('horizon_min_percent', 3.0)) if how == 'horizon' else lo
+        if how == 'horizon':
+            low = pct_to_deg(cfg.get('horizon_min_percent', 3.0))
+        elif how == 'verticals+level lines':
+            low = pct_to_deg(cfg.get('confirmed_min_percent', 5.0))
+        else:
+            low = lo
         if a is None or not (low <= abs(a) <= hi):
             continue
         os.makedirs(out, exist_ok=True)

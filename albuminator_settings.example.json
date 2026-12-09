@@ -9,6 +9,7 @@
   "burst_seconds": 15,
   "tilt_min_percent": 8.0,
   "horizon_min_percent": 3.0,
+  "confirmed_min_percent": 5.0,
   "tilt_max_percent": 27.0,
   "keep_people": "Keep people/",
   "mode": "ask",
