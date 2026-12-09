@@ -70,55 +70,80 @@ def sea_horizon(path):
     below = hsv[ym + 8:ym + 60, int(W * 0.1):int(W * 0.9)]
     if above.size == 0 or below.size == 0: return None
     if not (80 <= np.median(below[..., 0]) <= 135 and np.median(below[..., 1]) > 30): return None
+    # a real horizon has sky above it, not plants or a garden (pool edges fooled it)
+    if 25 <= np.median(above[..., 0]) <= 80 and np.median(above[..., 1]) > 50: return None
     return float(np.degrees(np.arctan(m)))
 
 
-def estimate(path):
-    try:
-        h = sea_horizon(path)
-        if h is not None:
-            return h
-    except Exception:
-        pass
+def lines(path):
     a = np.array(ImageOps.exif_transpose(Image.open(path)).convert('L'))
     s = 1200 / max(a.shape)
     a = cv2.resize(a, None, fx=s, fy=s)
     H, W = a.shape
     e = cv2.Canny(cv2.GaussianBlur(a, (3, 3), 0), 40, 120)
     L = cv2.HoughLinesP(e, 1, np.pi / 720, 50, minLineLength=min(H, W) * 0.12, maxLineGap=6)
-    hz, vt = [], []
-    if L is not None:
-        for x1, y1, x2, y2 in L[:, 0]:
-            ang = (np.degrees(np.arctan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
-            ln = float(np.hypot(x2 - x1, y2 - y1))
-            if abs(ang) < 10:
-                hz.append((ang, ln))
-            elif abs(abs(ang) - 90) < 10:
-                vt.append(((ang - 90 if ang > 0 else ang + 90), ln))
+    return (L[:, 0] if L is not None else []), W, H
 
-    def wmed(v):
-        v = sorted(v); tot = sum(l for _, l in v); c = 0
-        for a_, l in v:
-            c += l
-            if c >= tot / 2:
-                return a_
 
-    if len(vt) >= 8:      # poles, walls, door frames: most reliable
-        return wmed(vt)
-    if len(hz) >= 10:     # horizons, pool edges
-        return wmed(hz)
-    # Sea horizon: one long, nearly level line in the upper part of the photo
-    L2 = cv2.HoughLinesP(e, 1, np.pi / 720, 80, minLineLength=W * 0.4, maxLineGap=W * 0.03)
-    if L2 is not None:
-        cands = []
-        for x1, y1, x2, y2 in L2[:, 0]:
-            ang = float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
-            if abs(ang) < 15 and max(y1, y2) < H * 0.7:
-                cands.append((float(np.hypot(x2 - x1, y2 - y1)), min(y1, y2), ang))
-        if cands:
-            cands.sort(key=lambda c: c[1])
-            return cands[0][2]
-    return None
+def wmed(v):
+    v = sorted(v); tot = sum(l for _, l in v); c = 0
+    for a_, l in v:
+        c += l
+        if c >= tot / 2:
+            return a_
+
+
+def estimate(path, explain=False):
+    """Camera roll in degrees (rotate the photo by this to level it), or None.
+
+    Order of trust:
+      1. a sea horizon (sea_horizon)
+      2. the floor: long, nearly level lines in the lower part of the photo
+         (tile seams, steps, table and pool edges). Level lines are not bent by
+         tilting the phone up or down, so they show the true roll.
+      3. vertical lines (poles, door frames) - only when they lean the same way
+         on both sides of the photo. When the left ones lean one way and the
+         right ones the other way, that is perspective from pointing the phone
+         up or down (a tall tree, a building), not a crooked photo: the two
+         sides are averaged, which cancels the perspective.
+    When the floor and the verticals disagree by more than 2 degrees, the floor wins.
+    """
+    try:
+        h = sea_horizon(path)
+        if h is not None:
+            return ('horizon', h) if explain else h
+    except Exception:
+        pass
+    L, W, H = lines(path)
+    floor, vl, vr = [], [], []
+    for x1, y1, x2, y2 in L:
+        ang = (np.degrees(np.arctan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
+        ln = float(np.hypot(x2 - x1, y2 - y1))
+        if abs(ang) < 10 and min(y1, y2) > H * 0.55 and ln > W * 0.15:
+            floor.append((ang, ln))
+        elif abs(abs(ang) - 90) < 10:
+            v = ang - 90 if ang > 0 else ang + 90
+            (vl if (x1 + x2) / 2 < W / 2 else vr).append((v, ln))
+    fl = wmed(floor) if len(floor) >= 3 else None
+    ve = None
+    if len(vl) >= 3 and len(vr) >= 3:
+        a, b = wmed(vl), wmed(vr)
+        ve = (a + b) / 2 if abs(a - b) > 3 else wmed(vl + vr)
+    elif len(vl) + len(vr) >= 8:
+        # lines on one side only: trust them only when they all agree closely
+        # (a real crooked photo); a wide spread means perspective
+        vs = sorted(v for v, _ in vl + vr)
+        q1, q3 = vs[len(vs) // 4], vs[3 * len(vs) // 4]
+        ve = wmed(vl + vr) if q3 - q1 < 1.5 else None
+    if fl is not None and (ve is None or abs(fl - ve) > 2):
+        r = ('floor', fl)
+    elif ve is not None:
+        r = ('verticals', ve)
+    elif fl is not None:
+        r = ('floor', fl)
+    else:
+        r = (None, None)
+    return r if explain else r[1]
 
 
 BURST_SECONDS = 15
@@ -216,11 +241,10 @@ def main():
     found = 0
     for p in photos:
         try:
-            hz = sea_horizon(p)
-            a = hz if hz is not None else estimate(p)
+            how, a = estimate(p, explain=True)
         except Exception:
             continue
-        low = pct_to_deg(cfg.get('horizon_min_percent', 3.0)) if hz is not None else lo
+        low = pct_to_deg(cfg.get('horizon_min_percent', 3.0)) if how == 'horizon' else lo
         if a is None or not (low <= abs(a) <= hi):
             continue
         os.makedirs(out, exist_ok=True)
@@ -231,12 +255,12 @@ def main():
         t = Image.new('RGB', (b.width + s.width + 30, b.height + 60), 'white')
         t.paste(b, (10, 50)); t.paste(s, (b.width + 20, 50))
         slope = math.tan(math.radians(abs(a))) * 100
-        ImageDraw.Draw(t).text((10, 10), f"{os.path.basename(p)}  tilt {slope:.0f}% ({abs(a):.1f} deg)   before | after",
+        ImageDraw.Draw(t).text((10, 10), f"{os.path.basename(p)}  tilt {slope:.0f}% ({abs(a):.1f} deg, from {how})   before | after",
                                fill='black', font=ImageFont.load_default(size=28))
         name = os.path.splitext(os.path.basename(p))[0]
         t.save(os.path.join(out, f'{name} - before-after.jpg'), quality=82)
         with open(os.path.join(out, 'suggestions.txt'), 'a') as f:
-            f.write(f'{os.path.relpath(p, folder)}\t{a:.1f}\n')
+            f.write(f'{os.path.relpath(p, folder)}\t{a:.1f}\t{how}\n')
         found += 1
 
     msg = []

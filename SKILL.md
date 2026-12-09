@@ -84,9 +84,13 @@ the user says now or tonight. In *Run independently* mode do everything, then re
    keeper beside its alternatives, with the reason, and can press *Keep instead*,
    *Keep too* or *Set aside*, then *Copy changes* and paste them back. Apply pasted changes.
 3. **Tilt check, keepers only.** `python3 scripts/tilt_check.py "<trip>" --keepers <photos>`
-   writes before/after previews to `Tilt review/`. Sea horizons use the stricter
-   `horizon_min_percent`. Open each preview and confirm the detected line is the real
-   horizon (railings, roofs and beams fool it); drop false ones.
+   writes before/after previews to `Tilt review/`, each labelled with what it was
+   levelled on: a sea horizon (stricter `horizon_min_percent`), the floor (level tile
+   seams, steps, table edges - trusted over verticals), or vertical lines that lean the
+   same way on both sides. Converging verticals (phone pointed up at a tree or building,
+   or down at a table) are perspective, not tilt, and are ignored. Pool edges with
+   plants above are not horizons. Open each preview and drop any whose "after" looks
+   more crooked than the "before"; selfies and deliberate angles stay as they are.
 4. **Stranger scan, keepers only.** Compare every face/person against `Keep people/`.
    Only those people are protected. Anyone else in the background is a stranger. If
    unsure who someone is (a child near the family, a guide), **ask**; never guess.
