@@ -24,11 +24,12 @@ Mac only for now.
    - for photos of anyone who should **not** be removed during background cleanup,
    - whether to **ask you** before each change, or **run independently** and report after.
 4. Claude explains the folders it will create, then sorts.
-5. For every new batch: sort → best of each burst → tilt check → stranger scan → edits.
+5. Say **"get the new photos from the album"** and Claude exports the Photos shared album and brings in only what you don't already have, so you never need to remember what was exported.
+6. For every new batch: sort → best of each burst → tilt check → stranger scan → edits.
    In *Ask me* mode you approve each step; tell Claude "edit now" or "edit tonight".
-6. Optional: double-click `setup/install_watcher.command` so new photos sort themselves
+7. Optional: double-click `setup/install_watcher.command` so new photos sort themselves
    as soon as you copy them in.
-7. At the end: "Give me the trip report."
+8. At the end: "Give me the trip report."
 
 ## Files
 
@@ -36,6 +37,7 @@ Mac only for now.
 |---|---|
 | `SKILL.md` | Instructions Claude follows |
 | `scripts/sort_photos.py` | Sorts loose files by date taken and place |
+| `scripts/import_from_album.py` | Brings in only never-imported files from a Photos album export |
 | `scripts/burst_groups.py` | Finds bursts and builds the review data |
 | `scripts/tilt_check.py` | Suggests straightening, with before/after previews |
 | `scripts/trip_report.py` | End-of-trip report and video lists |
@@ -47,4 +49,4 @@ Mac only for now.
 
 `.albuminator_settings.json` in the trip folder: `organize` (location_date, location, date),
 `timezone`, `places`, `burst_seconds` (15), `tilt_min_percent` (8), `horizon_min_percent` (3),
-`tilt_max_percent` (27), `keep_people`, `mode` (ask / auto).
+`tilt_max_percent` (27), `keep_people`, `mode` (ask / auto), `photos_album`.

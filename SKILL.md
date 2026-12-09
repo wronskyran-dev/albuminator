@@ -44,6 +44,30 @@ timezone (ask or infer from the GPS of the first photos), known places if the us
 them, `keep_people`, `mode`. Offer the watcher (`setup/install_watcher.command`, one
 double-click) so new files sort themselves.
 
+## Import from a Photos shared album ("get the new photos")
+
+When the user asks to bring in photos from the album (setting `photos_album`, e.g.
+"Thailand 2026"; ask for the name the first time and save it), do it without asking
+whether it was done before - the record makes repeats harmless:
+
+1. First time only: `python3 scripts/import_from_album.py "<trip>" --init` records every
+   file already in the trip folder, so none of it comes in again.
+2. Computer use, Photos: sidebar > Shared Albums > the album > click a photo > Cmd+A >
+   File > Export > **Export Unmodified Originals** (File Name: Use File Name) >
+   Cmd+Shift+G > `<trip>/.albuminator/inbox` > Export. Wait until the export finishes
+   (the count of files in the inbox stops growing).
+3. `python3 scripts/import_from_album.py "<trip>" "<trip>/.albuminator/inbox"` moves only
+   files never imported before to the top of the trip folder (by fingerprint, or same
+   name + date taken), and records them. Files deleted or edited later are still
+   recognized and skipped.
+4. Clear `<trip>/.albuminator/inbox/_already imported` (ask for delete permission on the
+   trip folder; if refused, move it to `_to_delete/` and tell the user).
+5. Continue with the batch steps below, and tell the user how many were new.
+
+Shared albums keep reduced-size copies (about 2048 px on the long side, lower-quality
+video). If the photos are also in the user's own library, exporting from there gives
+full size; mention this once.
+
 ## Each new batch
 
 Run these in order. In *Ask me* mode, steps 3 and 4 need approval; step 5 runs only when
