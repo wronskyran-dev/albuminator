@@ -12,9 +12,11 @@ A Claude skill that turns a messy folder of trip photos into an album-ready one:
 
 Mac only for now.
 
+**[⬇ Download albuminator.skill](https://github.com/wronskyran-dev/albuminator/raw/main/albuminator.skill)** and add it to Claude as a skill.
+
 ## How to use
 
-1. Add the skill to Claude, and link Claude to your Mac (Claude desktop app, *Add folder*).
+1. Download `albuminator.skill` (link above) and add it to Claude as a skill, and link Claude to your Mac (Claude desktop app, *Add folder*).
 2. Say: **"Run the albuminator on my trip photos."**
 3. Claude asks:
    - which folder (it suggests one),
