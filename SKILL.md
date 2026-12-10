@@ -56,7 +56,8 @@ whether it was done before - the record makes repeats harmless:
    File > Export > **Export Unmodified Originals** (File Name: Use File Name) >
    Cmd+Shift+G > `<trip>/.albuminator/inbox` > Export. Wait until the export finishes
    (the count of files in the inbox stops growing).
-3. `python3 scripts/import_from_album.py "<trip>" "<trip>/.albuminator/inbox"` moves only
+3. `python3 scripts/import_from_album.py "<trip>" "<trip>/.albuminator/inbox" [--since YYYY-MM-DD]`
+   (use --since when the user says earlier days are already done) moves only
    files never imported before to the top of the trip folder (by fingerprint, or same
    name + date taken), and records them. Files deleted or edited later are still
    recognized and skipped.

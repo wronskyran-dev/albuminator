@@ -73,6 +73,12 @@ def sea_horizon(path):
     if not (80 <= np.median(below[..., 0]) <= 135 and np.median(below[..., 1]) > 30): return None
     # a real horizon has sky above it, not plants or a garden (pool edges fooled it)
     if 25 <= np.median(above[..., 0]) <= 80 and np.median(above[..., 1]) > 50: return None
+    # ...and the sky is bright: dark windows or clothes above a blue cloth are not sky
+    if np.median(above[..., 2]) < 110: return None
+    # ...and smooth: sky has few edges, a table full of things does not
+    band = g[max(0, ym - int(H * 0.15)):max(1, ym - 8), int(W * 0.1):int(W * 0.9)]
+    if band.size and (gy[max(0, ym - int(H * 0.15)):max(1, ym - 8), int(W * 0.1):int(W * 0.9)] > 40).mean() > 0.78:
+        return None
     return float(np.degrees(np.arctan(m)))
 
 

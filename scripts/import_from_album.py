@@ -6,10 +6,12 @@ Usage:
   python3 import_from_album.py <trip folder> --init
       Record everything already in the trip folder as imported (run once,
       before the first import, so nothing gets imported twice).
-  python3 import_from_album.py <trip folder> <inbox folder>
+  python3 import_from_album.py <trip folder> <inbox folder> [--since YYYY-MM-DD]
       <inbox folder> holds a fresh export of the whole album (Photos >
       File > Export > Export Unmodified Originals). New files move to the top
-      of the trip folder, ready for sort_photos.py. Files already imported are
+      of the trip folder, ready for sort_photos.py. With --since, files taken
+      before that date are left out (not imported, not recorded), for when the
+      user says the earlier days are already done. Files already imported are
       left in "<inbox>/_already imported" for clean-up.
 
 The record is "<trip folder>/.albuminator/imported.tsv": one line per file with
@@ -85,12 +87,19 @@ def main():
         print(f'Recorded {len(rows)} existing file(s) as imported.')
         return
     inbox = os.path.abspath(sys.argv[2])
+    since = sys.argv[sys.argv.index('--since') + 1] if '--since' in sys.argv else None
     seen = os.path.join(inbox, '_already imported')
-    new, old, rows = [], 0, []
+    skipped = os.path.join(inbox, '_before start date')
+    new, old, early, rows = [], 0, 0, []
     for p in sorted(walk(inbox)):
-        if os.path.dirname(p) == seen:
+        if os.path.dirname(p) in (seen, skipped):
             continue
         m, d = _md5(p), taken(p)
+        if since and d and d < since:
+            os.makedirs(skipped, exist_ok=True)
+            shutil.move(p, os.path.join(skipped, os.path.basename(p)))
+            early += 1
+            continue
         if m in md5s or (d and (stem(p), d) in names):
             os.makedirs(seen, exist_ok=True)
             shutil.move(p, os.path.join(seen, os.path.basename(p)))
@@ -105,7 +114,8 @@ def main():
         rows.append((m, os.path.basename(p), d, now))
         new.append(os.path.basename(dest))
     record(trip, rows)
-    print(f'{len(new)} new file(s) imported, {old} already imported before (skipped).')
+    print(f'{len(new)} new file(s) imported, {old} already imported before (skipped)'
+          + (f', {early} taken before {since} (left out)' if since else '') + '.')
     for n in new[:20]:
         print('  ' + n)
     if len(new) > 20:
