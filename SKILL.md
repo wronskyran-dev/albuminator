@@ -103,6 +103,9 @@ the user says now or tonight. In *Run independently* mode do everything, then re
    First copy the original to `Originals before modifications/<same relative path>`.
    Stranger removal: Photos > import the file > Edit > Clean Up > brush the person >
    Done > Export (Max JPEG) > replace the file, keeping EXIF and orientation 1.
+   Before Done, zoom in on every protected person near a removed area (head, ears,
+   hair, hands, shoulders): Clean Up can eat into them. If any part of them changed,
+   undo that stroke or leave the photo as it is.
    Straightening: `straighten(im, angle)` from tilt_check.py on the exported file,
    then re-measure to confirm the horizon is level.
 
