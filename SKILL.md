@@ -89,7 +89,10 @@ the user says now or tonight. In *Run independently* mode do everything, then re
    levelled on: a sea horizon (stricter `horizon_min_percent`), the floor (level tile
    seams, steps, table edges - trusted over verticals), or vertical lines that lean the
    same way on both sides. Converging verticals (phone pointed up at a tree or building,
-   or down at a table) are perspective, not tilt, and are ignored. Pool edges with
+   or down at a table) are perspective, not tilt, and are ignored. When a far edge
+   (pool end, water line, a distant rail) or the longest level line is already level,
+   the photo counts as straight even if the near floor slopes - the user prefers the
+   far edge level over the floor. Pool edges with
    plants above are not horizons. Open each preview and drop any whose "after" looks
    more crooked than the "before"; selfies and deliberate angles stay as they are.
 4. **Stranger scan, keepers only.** Compare every face/person against `Keep people/`.

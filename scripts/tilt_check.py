@@ -122,17 +122,27 @@ def estimate(path, explain=False):
     except Exception:
         pass
     L, W, H = lines(path)
-    floor, vl, vr, hz_all = [], [], [], []
+    floor, vl, vr, hz_all, hz_full, far_level = [], [], [], [], [], []
     for x1, y1, x2, y2 in L:
         ang = (np.degrees(np.arctan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
         ln = float(np.hypot(x2 - x1, y2 - y1))
         if abs(ang) < 10:
             hz_all.append((ang, ln))
+            hz_full.append((ang, ln))
+            if abs(ang) < 1.0 and max(y1, y2) < H * 0.6 and ln > W * 0.15:
+                far_level.append((ang, ln))
         if abs(ang) < 10 and min(y1, y2) > H * 0.55 and ln > W * 0.15:
             floor.append((ang, ln))
         elif abs(abs(ang) - 90) < 10:
             v = ang - 90 if ang > 0 else ang + 90
             (vl if (x1 + x2) / 2 < W / 2 else vr).append((v, ln))
+    # the most prominent level edge wins: when the longest near-level line in the
+    # photo (a pool edge, the sea, a long rail) is already level, the photo is
+    # straight, even if the floor or the walls slope (the user's rule)
+    longest = max(hz_full, key=lambda x: x[1], default=None)
+    if longest and longest[1] > W * 0.35 and abs(longest[0]) < 1.0:
+        r = ('level edge', 0.0)
+        return r if explain else r[1]
     fl = None
     if len(floor) >= 3:
         # floor lines must agree with each other (tile seams do; plate and table
@@ -157,7 +167,11 @@ def estimate(path, explain=False):
         a = wmed(big)
         if q3 - q1 < 1.5 or (hl is not None and abs(hl - a) < 1.5):
             ve = a
-    if fl is not None and (ve is None or abs(fl - ve) > 2):
+    if fl is not None and far_level and (ve is None or abs(ve) < 1.5 or abs(fl - ve) > 2):
+        # the far edge (pool end, water line, a distant rail) is level and only
+        # the floor slopes: perspective of the near floor, leave the photo as is
+        r = ('level edge', 0.0)
+    elif fl is not None and (ve is None or abs(fl - ve) > 2):
         r = ('floor', fl)
     elif ve is not None:
         r = ('verticals', ve)
