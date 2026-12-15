@@ -116,6 +116,9 @@ the user says now or tonight. In *Run independently* mode do everything, then re
   the same moment.
 - Prefer: everyone's eyes open (never keep closed eyes when an open-eyes shot exists) >
   looking at the camera > smiling > best light and exposure > sharpest.
+- A deliberate funny face (the group pulling a sad face, pouting, sticking out tongues
+  together) is its own pose, not a "not ready" shot. Keep the best of those as well as
+  the best smiling shot from the same burst.
 - When the user swaps a pick, say what you learned and apply it to the next batches.
 
 ## Safety rules
