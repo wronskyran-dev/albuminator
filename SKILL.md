@@ -130,6 +130,65 @@ the user says now or tonight. In *Run independently* mode do everything, then re
 - Processing stays on the user's Mac; photos are only staged to Claude's workspace for
   looking at them or building the review page, which stays private to the user.
 
+## Photo book (Lupa)
+
+Goal: a printed lay-flat book that reads like the trip, not Lupa's auto layout.
+
+**Layout rules (the user's):**
+- Chronological by shooting date and time, reading right to left (RTL book): right page
+  first, top row before bottom, right to left within a row.
+- Keep each photo's orientation: portrait in portrait frames, landscape in landscape
+  frames. A square frame is the acceptable compromise; a portrait in a wide frame is not.
+- No face on the center fold. A frame may cross the fold only where nothing but
+  background is under it.
+- At most 8 photos per spread; more makes them too small.
+- The best shots only: one of each burst, cut repeats (e.g. 13 rafting shots became 5),
+  drop empty scenery, food close-ups and blurry or upside-down frames. Where the user names
+  a limit (e.g. "2 best of each kid" for a training session), follow it exactly.
+- Family and group photos get the large frames; a lone animal or a landscape never takes
+  most of a page.
+- Cover: the agreed family photo (everyone in it, smiling). Last page: the closing photo
+  alone (same scene, sad faces "because it's over"). The QR-code page sits alone on a full
+  page before it, and every code and caption must be visible (check the crop).
+- Never delete photos: anything taken out goes to Lupa's temporary storage (אחסון זמני).
+- Don't touch spreads the user edited by hand.
+
+**Prepare before upload:** copy the chosen photos into `Lupa album/Upload - <trip>/` with a
+`NNN_` prefix in time order, cover first and closing last. Set EXIF DateTimeOriginal on
+the cover, QR page and closing copies so Lupa sorts them where they belong (cover = trip
+start, QR = last day 23:58, closing = 23:59). Lupa's own layout still ignores the cover
+choice and crops freely, so plan on fixing it in the editor afterwards.
+
+**Editing in the Lupa web editor** (online-v3.lupa.co.il, works on a Mac; the user signs
+in in the built-in browser; decline non-essential cookies). The editor is a React app
+with dnd-kit; `lupa/editor_helpers.js` has the working helpers for `browser_repl`:
+- Album data: React prop `currentAlbum.images` (imageId, creationDate = EXIF time,
+  original size, `facesVision` face boxes). Spread tree: `album.m_treeV5` on the page
+  panel thumbnails (`data-testid="sidebar-album-page-N"`, prop `imagesMap`).
+- Frames: `data-testid="drop-zone-editor-<frame>-<page>-<n>"`; the photo in each is the
+  `draggableData.image_name` found by walking up the fiber from its `<img>`; `crop` is in
+  a space where the image's short side is 900 px.
+- Swap two photos on a spread: drag one onto the other (`tab.drag`).
+- Remove a photo: hover it, click the X at its top-right; it goes to temporary storage.
+- Add a photo to a spread: drag from temporary storage with *step-by-step synthetic
+  pointer events* (pointerdown on the thumbnail, ~20 pointermoves, wait); a
+  `drop-zone-add-image-editor-*` zone ("הוספת תמונה לעמוד") appears under the spread;
+  release on it. A one-step drag only replaces a frame.
+- Move a photo between spreads: remove it (to storage), open the other spread, add it.
+- Delete a spread: page panel (סידור עמודים) > hover thumbnail > `aria-label=delete_icon`
+  > "אוקיי, תמחקו"; its photos go to storage. Add pages: "הוספת עמודים" > before/after.
+- Layouts (סידור תמונות) list only layouts for the current photo count; each item's
+  `m_containers` gives frame x, y, width, height in spread units (7087 × 2551, fold at
+  3543). Score every layout: orientation mismatch (portrait in a frame wider than 1.4 = 4,
+  landscape in a portrait frame = 4, square = 1) + a frame crossing the fold in its middle
+  60% = 5. Apply the lowest, then sort photos into reading order by swaps, put a family
+  photo (3+ faces) in the largest frame away from the fold and keep the rest in order,
+  then check faces against the fold with `facesVision` + crop (margin = face width + 10 px)
+  and swap the nearest-in-time photo in until no face is on it. Look at every spread.
+- Changes save automatically; Undo works only until the panel autosaves.
+- Report what was moved to storage and any place chronology bent by a minute or two to
+  keep a face off the fold.
+
 ## End of trip
 
 `python3 scripts/trip_report.py "<trip>"` writes `Albuminator report/report.md` (counts per
