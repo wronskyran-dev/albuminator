@@ -5,7 +5,7 @@ A Claude skill that turns a messy folder of trip photos into an album-ready one:
 - **Sorts** photos and videos by place (GPS) and date: `01 - Chiang Mai/2026-12-01`
 - **Picks the best shot of each burst** (eyes open, looking at the camera, smiling, good light) and shows you the alternatives side by side so you can swap
 - **Straightens tilted horizons**, especially sea horizons
-- **Removes strangers** from the background with Photos' Clean Up, never the people you list
+- **Removes strangers** from the background with Photos' Clean Up (optional), never the people you list
 - **Never deletes anything**: set-aside shots and originals are kept
 - **Builds the printed photo book** (Lupa): uploads in order, then rearranges every spread in the Lupa web editor by **your own layout rules** (chronology, orientation, faces off the fold, photos per spread…)
 - **Videos in the book**: one unlisted YouTube playlist per day and a single QR-code page
@@ -23,7 +23,11 @@ Mac only for now.
 3. Claude asks:
    - which folder (it suggests one),
    - how to organize (place + date by default),
-   - for photos of anyone who should **not** be removed during background cleanup,
+   - whether to **remove strangers** from backgrounds (optional, off by default). If you
+     say yes, Claude works in the Photos app on your Mac (Clean Up), about 1–2 minutes per
+     photo: keep the Claude desktop app open with Computer use on, the Mac awake, and
+     Photos free while it works. Every photo is backed up first. You then give photos of
+     anyone who must **never** be removed.
    - whether to **ask you** before each change, or **run independently** and report after.
 4. Claude explains the folders it will create, then sorts.
 5. Say **"get the new photos from the album"** and Claude exports the Photos shared album and brings in only what you don't already have, so you never need to remember what was exported.
@@ -38,6 +42,29 @@ Mac only for now.
    you sign in to Lupa in Claude's built-in browser and Claude fixes the layout spread by
    spread. Nothing is deleted: photos taken out go to Lupa's temporary storage.
 9. At the end: "Give me the trip report."
+
+## Videos in the book (YouTube + QR page)
+
+When you make the album, Claude asks if you want your videos in it. If yes, it walks you
+through it:
+
+1. **Once:** have a YouTube channel (a new one just for the trip is fine), verify it by
+   phone in YouTube Studio (without it YouTube allows only ~10 uploads a day, 15 minutes
+   each), and sign in to YouTube in Claude's built-in browser.
+2. Claude creates one **unlisted** playlist per day (only people with the link can watch).
+3. For each day, Claude opens the upload window and tells you which files to pick (the Mac
+   file picker is the one thing you click yourself). Claude fills in titles, playlist and
+   visibility, and saves.
+4. If a video is blocked for music, Claude offers a muted copy.
+5. Claude makes one QR-code page (a code per day, with a short caption you approve) that
+   goes into the book, and gives you all the playlist links to share.
+
+## You never run scripts
+
+Everything in `scripts/` is for Claude: it copies them into your trip folder and runs
+them itself, installing whatever they need. You never open Terminal or touch Python.
+The only optional manual step is one double-click on `setup/install_watcher.command` if
+you want new photos to sort themselves.
 
 ## Your layout rules
 
@@ -63,6 +90,7 @@ optionally a YouTube channel for the videos.
 | Path | What it does |
 |---|---|
 | `SKILL.md` | Instructions Claude follows |
+| `scripts/*.py` | Run by Claude, never by you: |
 | `scripts/sort_photos.py` | Sorts loose files by date taken and place |
 | `scripts/import_from_album.py` | Brings in only never-imported files from a Photos album export |
 | `scripts/burst_groups.py` | Finds bursts and builds the review data |
@@ -78,5 +106,5 @@ optionally a YouTube channel for the videos.
 
 `.albuminator_settings.json` in the trip folder: `organize` (location_date, location, date),
 `timezone`, `places`, `burst_seconds` (15), `tilt_min_percent` (8), `horizon_min_percent` (3),
-`tilt_max_percent` (27), `keep_people`, `mode` (ask / auto), `photos_album`,
+`tilt_max_percent` (27), `remove_strangers` (false), `keep_people`, `mode` (ask / auto), `photos_album`,
 `album_rules` (your layout rules file).

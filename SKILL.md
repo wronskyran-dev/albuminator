@@ -1,6 +1,6 @@
 ---
 name: albuminator
-description: Organize a trip's photos and videos on a Mac into place and date folders, pick the best shot of each burst, straighten horizons, clean strangers out of backgrounds, and build a printed Lupa photo book laid out by the user's own rules. Use when the user wants to sort or prepare trip photos, make a photo album or book, or says "albuminator".
+description: Organize a trip's photos and videos on a Mac into place and date folders, pick the best shot of each burst, straighten horizons, optionally clean strangers out of backgrounds, and build a printed Lupa photo book laid out by the user's own rules. Use when the user wants to sort or prepare trip photos, make a photo album or book, or says "albuminator".
 ---
 
 # Albuminator
@@ -11,9 +11,13 @@ Nothing is ever deleted: set-aside shots and originals are always kept.
 
 Mac only (v1). Works on the user's computer through the device shell
 (`mcp__remote-devices__device_bash`), and on Photos (Clean Up) through computer use.
-Scripts are in `scripts/` next to this file; copy them into the trip folder's
-`.albuminator/` the first time, and run them with the user's Python
-(`~/Library/Application Support/Albuminator/venv/bin/python3` after setup, otherwise `python3`).
+Scripts are in `scripts/` next to this file. **The user never runs Python or any
+script.** Claude copies the scripts into the trip folder's `.albuminator/` the first time
+and runs them itself through the device shell, installing any missing library there
+(`pip install pillow pillow-heif numpy opencv-python-headless reverse_geocoder`) without
+asking the user to do anything. Never tell the user to open Terminal or run a command.
+The only optional thing the user does by hand is the one double-click that installs the
+folder watcher (see Watcher), and only if they want it.
 
 ## Start flow (first run on a folder)
 
@@ -23,9 +27,18 @@ Ask these in one go (AskUserQuestion where available), then explain and create:
    Desktop full of photos), or accept a path. Request folder access if it isn't connected.
 2. **How to organize?** Default *location + date* (`NN - Place/YYYY-MM-DD`, videos in
    `NN - Place/Videos/YYYY-MM-DD`). Other choices: *location only*, *date only*.
-3. **Who must never be removed?** Ask exactly: "Please provide photo references of anyone
-   who should not be removed during background cleanup." (family, friends, guides - anyone).
-   Save the photos into `Keep people/` in the trip folder, one file per person, named after them.
+3. **Remove strangers from the background?** Yes / No (default No; it can be turned on
+   later). Before they answer, explain what Yes means while it runs: Claude opens the
+   Photos app on their Mac and uses Clean Up on each chosen photo through computer use,
+   about one to two minutes per photo; the Claude desktop app must be open with Computer
+   use turned on, they approve access to Photos once, the Mac has to stay awake, and they
+   shouldn't use Photos at the same time. Every photo is backed up first in
+   `Originals before modifications/`, and in *Ask me* mode nothing is cleaned without
+   their approval. Save `remove_strangers` (true/false).
+   If Yes, ask exactly: "Please provide photo references of anyone who should not be
+   removed during background cleanup." (family, friends, guides - anyone). Save the photos
+   into `Keep people/` in the trip folder, one file per person, named after them.
+   If No, skip the stranger scan (batch step 4) and every cleanup.
 4. **Mode?** *Ask me* (default): every pick, straightening and cleanup waits for approval.
    *Run independently*: Claude decides, applies, then gives a summary with an easy undo.
    The user can switch any time ("ask me from now on" / "just do it").
@@ -95,7 +108,7 @@ the user says now or tonight. In *Run independently* mode do everything, then re
    far edge level over the floor. Pool edges with
    plants above are not horizons. Open each preview and drop any whose "after" looks
    more crooked than the "before"; selfies and deliberate angles stay as they are.
-4. **Stranger scan, keepers only.** Compare every face/person against `Keep people/`.
+4. **Stranger scan, keepers only** (only if `remove_strangers` is true). Compare every face/person against `Keep people/`.
    Only those people are protected. Anyone else in the background is a stranger. If
    unsure who someone is (a child near the family, a guide), **ask**; never guess.
    Suggest removal only where the background will not be visibly distorted.
@@ -161,14 +174,30 @@ later (change_theme keeps photos and layout). finish_album only after one explic
 the whole proposal. The book opens in the browser at online-v3.lupa.co.il/photo-stack/<token>
 (that page is the photo pool; the book itself is under "הספרים שלי").
 
-**Videos and the QR page:** upload each day's videos to YouTube as separate unlisted
-videos, one unlisted playlist per day, titles in time order. Make ONE dedicated QR page
-(not a code next to photos): a code per day with the date and a short caption the user
-approves, Hebrew drawn RTL with Pillow + raqm (no python-bidi on top, it reverses twice),
-every code checked with pyzbar. If someone can't open the links from a child's Google
-account ("לא ניתן לגשת לתוכן הזה באמצעות חשבון Google שלך"), that is Family Link, not the
-videos: watch signed out or from a parent's device, or raise the YouTube content level in
-Family Link; marking videos "made for kids" doesn't fix it.
+**Videos and the QR page (guide the user step by step; Claude does the uploading):**
+1. Ask whether they want the trip videos in the book. If yes, explain the plan in a few
+   lines: each video goes to YouTube as *unlisted* (only people with the link can watch),
+   one unlisted playlist per day, and the book gets ONE page of QR codes, one per day.
+2. What the user does once: have a YouTube channel (create one in YouTube Studio if
+   they have none; a separate channel for the trip is fine), verify it by phone in
+   YouTube Studio (unverified channels are limited to about 10 uploads a day and 15
+   minutes per video; verified, far more), and sign in to YouTube in Claude's built-in
+   browser.
+3. Claude creates the day playlists in YouTube Studio and opens the upload dialog. The
+   Mac file picker can't be operated by Claude, so tell the user exactly which folder and
+   files to select (one day at a time, never files already uploaded), wait for "selected",
+   then Claude fills every title (Trip – DD.MM – video N), the playlist, "not made for
+   kids", Unlisted, and saves. Keep videos separate unless the user asks to merge.
+4. If YouTube blocks a video for copyrighted music, offer a muted copy
+   (`ffmpeg -an -c:v copy`) and replace it after the user approves.
+5. QR page: one code per day's playlist with the date and a short caption the user
+   approves (they can drop days), Hebrew/RTL text drawn with Pillow + raqm (no
+   python-bidi on top, it reverses twice), every code checked with pyzbar; the page goes
+   into the upload folder as the last-day 23:58 photo.
+6. Give the user the playlist links as a ready-to-share list. If links don't open from a
+   child's Google account ("לא ניתן לגשת לתוכן הזה באמצעות חשבון Google שלך"), that is
+   Family Link, not the videos: watch signed out or from a parent's device, or raise the
+   YouTube content level in Family Link; marking videos "made for kids" doesn't fix it.
 
 **Choosing what stays (before touching the editor):** read every spread's photo times from
 the page panel, map them to the upload files by EXIF time, and build contact sheets per

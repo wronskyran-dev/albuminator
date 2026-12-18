@@ -19,5 +19,6 @@
   "keep_people": "Keep people/",
   "mode": "ask",
   "photos_album": "Thailand 2026",
-  "album_rules": ".albuminator/album_rules.md"
+  "album_rules": ".albuminator/album_rules.md",
+  "remove_strangers": false
 }
