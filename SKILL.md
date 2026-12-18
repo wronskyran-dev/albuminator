@@ -1,6 +1,6 @@
 ---
 name: albuminator
-description: Organize a trip's photos and videos on a Mac into place and date folders, pick the best shot of each burst, straighten tilted horizons and clean strangers out of backgrounds, with the user approving or Claude deciding. Use when the user wants to sort, tidy or prepare trip or holiday photos for an album, or says "albuminator".
+description: Organize a trip's photos and videos on a Mac into place and date folders, pick the best shot of each burst, straighten horizons, clean strangers out of backgrounds, and build a printed Lupa photo book laid out by the user's own rules. Use when the user wants to sort or prepare trip photos, make a photo album or book, or says "albuminator".
 ---
 
 # Albuminator
@@ -134,24 +134,17 @@ the user says now or tonight. In *Run independently* mode do everything, then re
 
 Goal: a printed lay-flat book that reads like the trip, not Lupa's auto layout.
 
-**Layout rules (the user's):**
-- Chronological by shooting date and time, reading right to left (RTL book): right page
-  first, top row before bottom, right to left within a row.
-- Keep each photo's orientation: portrait in portrait frames, landscape in landscape
-  frames. A square frame is the acceptable compromise; a portrait in a wide frame is not.
-- No face on the center fold. A frame may cross the fold only where nothing but
-  background is under it.
-- At most 8 photos per spread; more makes them too small.
-- The best shots only: one of each burst, cut repeats (e.g. 13 rafting shots became 5),
-  drop empty scenery, food close-ups and blurry or upside-down frames. Where the user names
-  a limit (e.g. "2 best of each kid" for a training session), follow it exactly.
-- Family and group photos get the large frames; a lone animal or a landscape never takes
-  most of a page.
-- Cover: the agreed family photo (everyone in it, smiling). Last page: the closing photo
-  alone (same scene, sad faces "because it's over"). The QR-code page sits alone on a full
-  page before it, and every code and caption must be visible (check the crop).
+**Layout rules come from the user.** Before the first layout work on a trip, show the
+example list from `album_rules.example.md` and ask the user to keep it, change any line, or
+write their own (AskUserQuestion where available: "Use these rules / Edit them / Write my
+own"). Save the result as `.albuminator/album_rules.md` in the trip folder and follow it
+for every spread. When the user gives a new rule mid-work ("no more than 8 per spread",
+"a lone elephant shouldn't fill a page"), add it to that file at once and apply it from
+then on. Rules that aren't about layout (never delete, temporary storage) stay fixed:
 - Never delete photos: anything taken out goes to Lupa's temporary storage (אחסון זמני).
 - Don't touch spreads the user edited by hand.
+- Report every place a rule had to bend (e.g. a minute out of order to keep a face off
+  the fold) and every photo moved to storage.
 
 **Prepare before upload:** copy the chosen photos into `Lupa album/Upload - <trip>/` with a
 `NNN_` prefix in time order, cover first and closing last. Set EXIF DateTimeOriginal on
@@ -211,7 +204,7 @@ with dnd-kit; `lupa/editor_helpers.js` has the working helpers for `browser_repl
   60% = 5. Apply the lowest, then sort photos into reading order by swaps, put a family
   photo (3+ faces) in the largest frame away from the fold and keep the rest in order,
   (only when that frame is at least 1.5× the median frame, otherwise all frames are equal
-  and order wins), then check faces against the fold with `facesVision` + crop (margin = face width + 10 px)
+  and order wins), then check faces against the fold (when the user's rules ask for it) with `facesVision` + crop (margin = face width + 10 px)
   and swap the nearest-in-time photo in until no face is on it. Look at every spread.
 - Changes save automatically; Undo works only until the panel autosaves.
 - Report what was moved to storage and any place chronology bent by a minute or two to
