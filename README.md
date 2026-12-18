@@ -25,35 +25,38 @@ This is everything **you** do. Claude does the rest and tells you when it needs 
 2. Download **albuminator.skill** (link above) and add it in Claude as a skill.
 3. In the Claude app, press **+ → Add folder** and pick your trip photos folder.
 4. Want strangers removed from photos? Turn on **Computer use** in the Claude app settings.
+5. Making a printed book? Have a **Lupa account** and connect the **Lupa connector (MCP)**
+   in Claude's connectors, signed in with that account. Without it Claude can't create or
+   arrange the book.
 
 **Organizing the photos**
-5. Type: **"Run the albuminator on my trip photos."**
-6. Answer Claude's few questions: which folder, how to organize, remove strangers or not,
+6. Type: **"Run the albuminator on my trip photos."**
+7. Answer Claude's few questions: which folder, how to organize, remove strangers or not,
    ask you first or just do it. If you chose to remove strangers, add a photo of each
    family member or friend who must stay.
-7. Copy new photos into the folder any time and say **"sort the new photos"** (or
+8. Copy new photos into the folder any time and say **"sort the new photos"** (or
    **"get the new photos from the album"** if they're in a Photos shared album).
-8. Look at the review page Claude sends you: keep its picks, or swap with one tap.
-9. Approve the suggested fixes (straightening, removing strangers) - or let Claude do
+9. Look at the review page Claude sends you: keep its picks, or swap with one tap.
+10. Approve the suggested fixes (straightening, removing strangers) - or let Claude do
    them if you chose "just do it". Your originals are always kept.
 
 **Making the printed book (Lupa)**
-10. Type: **"Make a Lupa album."** Look at the example layout rules and keep them,
+11. Type: **"Make a Lupa album."** Look at the example layout rules and keep them,
     change them, or write your own.
-11. Pick the cover photo and closing photo when Claude asks, and say yes to the book setup.
-12. Drag the upload folder Claude prepared into Lupa's upload page.
-13. Sign in to Lupa in the browser inside the Claude app, then let Claude arrange the
+12. Pick the cover photo and closing photo when Claude asks, and say yes to the book setup.
+13. Drag the upload folder Claude prepared into Lupa's upload page.
+14. Sign in to Lupa in the browser inside the Claude app, then let Claude arrange the
     pages. Check the book and tell Claude anything you'd like changed.
 
 **Videos in the book (optional)**
-14. Open a YouTube channel and verify it by phone in YouTube Studio (once).
-15. Sign in to YouTube in the browser inside the Claude app.
-16. When Claude opens the upload window, pick the files it names (one day at a time).
-17. Approve the short captions for the QR-code page.
+15. Open a YouTube channel and verify it by phone in YouTube Studio (once).
+16. Sign in to YouTube in the browser inside the Claude app.
+17. When Claude opens the upload window, pick the files it names (one day at a time).
+18. Approve the short captions for the QR-code page.
 
 **Finishing**
-18. Order the book in Lupa yourself (Claude never pays for anything).
-19. Say **"Give me the trip report."**
+19. Order the book in Lupa yourself (Claude never pays for anything).
+20. Say **"Give me the trip report."**
 
 You never open Terminal or run any script.
 
@@ -123,7 +126,7 @@ The example rules (edit them to taste when Claude asks):
 Add a rule any time while Claude works ("no more than 6 per spread") and it is saved
 for the rest of the book.
 
-Needs: Claude desktop app linked to your Mac, a Lupa account (Lupa connector), and
+Needs: Claude desktop app linked to your Mac, a Lupa account with the **Lupa connector (MCP)** connected in Claude, and
 optionally a YouTube channel for the videos.
 
 ## Files

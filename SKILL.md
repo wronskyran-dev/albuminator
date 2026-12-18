@@ -173,6 +173,12 @@ the cover, QR page and closing copies so Lupa sorts them where they belong (cove
 start, QR = last day 23:58, closing = 23:59). Lupa's own layout still ignores the cover
 choice and crops freely, so plan on fixing it in the editor afterwards.
 
+**Lupa connector required.** The book is created and managed through the Lupa MCP
+connector (tools named like `start_album`, `get_upload_link`, `finish_album`). Before any
+book work, check it is connected; if not, find it with SearchMcpRegistry
+(["lupa", "photo book"]) and offer it with SuggestConnectors, and tell the user in one
+line that they need to connect it with their Lupa account. Don't start the book without it.
+
 **Creating the book (Lupa connector):** match the format of a book the user printed before
 if they ask (list_my_albums > get_album; e.g. "פנורמי גדול הולנדי" = panoramic_layflat),
 direction RTL, density multiple. Uploads from Claude's side are blocked, so build the
