@@ -68,7 +68,7 @@ double-click) so new files sort themselves.
 ## Import from a Photos shared album ("get the new photos")
 
 When the user asks to bring in photos from the album (setting `photos_album`, e.g.
-"Thailand 2026"; ask for the name the first time and save it), do it without asking
+"Italy 2027"; ask for the name the first time and save it), do it without asking
 whether it was done before - the record makes repeats harmless:
 
 1. First time only: `python3 scripts/import_from_album.py "<trip>" --init` records every
@@ -160,7 +160,7 @@ example list from `album_rules.example.md` and ask the user to keep it, change a
 write their own (AskUserQuestion where available: "Use these rules / Edit them / Write my
 own"). Save the result as `.albuminator/album_rules.md` in the trip folder and follow it
 for every spread. When the user gives a new rule mid-work ("no more than 8 per spread",
-"a lone elephant shouldn't fill a page"), add it to that file at once and apply it from
+"a lone animal shouldn't fill a page"), add it to that file at once and apply it from
 then on. Rules that aren't about layout (never delete, temporary storage) stay fixed:
 - Never delete photos: anything taken out goes to Lupa's temporary storage (אחסון זמני).
 - Don't touch spreads the user edited by hand.

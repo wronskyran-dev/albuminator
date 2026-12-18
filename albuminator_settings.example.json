@@ -1,10 +1,10 @@
 {
   "organize": "location_date",
-  "timezone": "Asia/Bangkok",
+  "timezone": "Europe/Rome",
   "places": [
     {
-      "name": "Bangkok",
-      "lat": 13.75,
+      "name": "Rome",
+      "lat": 41.9,
       "lon": 100.5,
       "radius_km": 40
     }
@@ -18,7 +18,7 @@
   "tilt_max_percent": 27.0,
   "keep_people": "Keep people/",
   "mode": "ask",
-  "photos_album": "Thailand 2026",
+  "photos_album": "Italy 2027",
   "album_rules": ".albuminator/album_rules.md",
   "remove_strangers": false
 }

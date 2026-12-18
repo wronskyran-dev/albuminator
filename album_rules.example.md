@@ -13,7 +13,7 @@ printed book and adds new rules you give while it works.
 - Selection: only the best shots. One per burst, cut repeats of the same activity,
   drop empty scenery, food close-ups, blurry or upside-down frames.
 - Limits per activity: follow any count you name exactly
-  (e.g. "the second kickboxing session: the 2 best of each kid").
+  (e.g. "the cooking class: the 2 best of each person").
 - Big frames: family and group photos get the large frames; a lone animal or a
   landscape never takes most of a page.
 - Cover: a family photo with everyone in it, smiling.

@@ -2,7 +2,7 @@
 
 A Claude skill that turns a messy folder of trip photos into an album-ready one:
 
-- **Sorts** photos and videos by place (GPS) and date: `01 - Chiang Mai/2026-12-01`
+- **Sorts** photos and videos by place (GPS) and date: `01 - Rome/2027-06-01`
 - **Picks the best shot of each burst** (eyes open, looking at the camera, smiling, good light) and shows you the alternatives side by side so you can swap
 - **Straightens tilted horizons**, especially sea horizons
 - **Removes strangers** from the background with Photos' Clean Up (optional), never the people you list
@@ -118,7 +118,7 @@ The example rules (edit them to taste when Claude asks):
 - Each photo in a frame of its own orientation (portrait/landscape)
 - No face on the center fold of a lay-flat spread
 - At most 8 photos per spread
-- Only the best shots; follow any count you name ("2 best of each kid")
+- Only the best shots; follow any count you name ("2 best of each person")
 - Family photos get the big frames; a lone animal never fills a page
 - Family cover photo; closing photo alone on the last page
 - One QR-code page for the videos, alone on a full page, nothing cut

@@ -37,7 +37,7 @@ def load_settings(folder):
 
 
 def local_tz():
-    """Trip time zone (setting "timezone", e.g. "Asia/Bangkok"); used for videos stored in UTC."""
+    """Trip time zone (setting "timezone", e.g. "Europe/Rome"); used for videos stored in UTC."""
     name = SETTINGS.get('timezone')
     if name:
         try:
@@ -166,8 +166,8 @@ def already_sorted(folder, f):
                 return True
     return False
 
-# Places come from the setting "places": [{"name": "Chiang Mai", "lat": 18.79,
-# "lon": 98.99, "radius_km": 150}, ...]. Nearest place in range wins. A point
+# Places come from the setting "places": [{"name": "Rome", "lat": 41.9,
+# "lon": 12.5, "radius_km": 150}, ...]. Nearest place in range wins. A point
 # outside every place is named offline with the reverse_geocoder package when
 # it is installed (nearest town, grouped within "auto_place_radius_km").
 def places():
@@ -417,7 +417,7 @@ def main():
     if need_loc:
         print('LOCATION NEEDED: ' + ', '.join(f'{v} file(s) in "{k}"' for k, v in sorted(need_loc.items()))
               + ' - their location is missing or not a known place. Where were they taken? Rename the'
-              + f' folder to "<Place> - <date>" (e.g. "Koh Samui - {sorted(need_loc)[0][-10:]}")'
+              + f' folder to "<Place> - <date>" (e.g. "Florence - {sorted(need_loc)[0][-10:]}")'
               + ' and they will be filed there, or add the place to "places" in the settings.')
     print(('DRY RUN - ' if dry else '') + f'Sorted {len(files)} files:')
     for k in sorted(counts):
