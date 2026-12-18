@@ -159,6 +159,30 @@ the cover, QR page and closing copies so Lupa sorts them where they belong (cove
 start, QR = last day 23:58, closing = 23:59). Lupa's own layout still ignores the cover
 choice and crops freely, so plan on fixing it in the editor afterwards.
 
+**Creating the book (Lupa connector):** match the format of a book the user printed before
+if they ask (list_my_albums > get_album; e.g. "פנורמי גדול הולנדי" = panoramic_layflat),
+direction RTL, density multiple. Uploads from Claude's side are blocked, so build the
+ordered upload folder and the user drags it into Lupa's page; confirm with
+wait_for_upload. Themes have no preview outside the app: offer to build and switch theme
+later (change_theme keeps photos and layout). finish_album only after one explicit yes to
+the whole proposal. The book opens in the browser at online-v3.lupa.co.il/photo-stack/<token>
+(that page is the photo pool; the book itself is under "הספרים שלי").
+
+**Videos and the QR page:** upload each day's videos to YouTube as separate unlisted
+videos, one unlisted playlist per day, titles in time order. Make ONE dedicated QR page
+(not a code next to photos): a code per day with the date and a short caption the user
+approves, Hebrew drawn RTL with Pillow + raqm (no python-bidi on top, it reverses twice),
+every code checked with pyzbar. If someone can't open the links from a child's Google
+account ("לא ניתן לגשת לתוכן הזה באמצעות חשבון Google שלך"), that is Family Link, not the
+videos: watch signed out or from a parent's device, or raise the YouTube content level in
+Family Link; marking videos "made for kids" doesn't fix it.
+
+**Choosing what stays (before touching the editor):** read every spread's photo times from
+the page panel, map them to the upload files by EXIF time, and build contact sheets per
+spread (spread number, file number, time, H/V). Decide removals from the sheets, merge
+spreads that hold only 2–3 photos of the same activity, and look in the trip folder by
+time for any photo the user says is missing before saying it isn't there.
+
 **Editing in the Lupa web editor** (online-v3.lupa.co.il, works on a Mac; the user signs
 in in the built-in browser; decline non-essential cookies). The editor is a React app
 with dnd-kit; `lupa/editor_helpers.js` has the working helpers for `browser_repl`:
@@ -168,6 +192,9 @@ with dnd-kit; `lupa/editor_helpers.js` has the working helpers for `browser_repl
 - Frames: `data-testid="drop-zone-editor-<frame>-<page>-<n>"`; the photo in each is the
   `draggableData.image_name` found by walking up the fiber from its `<img>`; `crop` is in
   a space where the image's short side is 900 px.
+- Work with the viewport emulated at 1400 × 900; set it back to null before the user clicks
+  anything in the browser, or their clicks miss.
+- Cover: "כריכה" tab > "תמונות לכריכה" panel > drag the chosen photo onto the cover photo.
 - Swap two photos on a spread: drag one onto the other (`tab.drag`).
 - Remove a photo: hover it, click the X at its top-right; it goes to temporary storage.
 - Add a photo to a spread: drag from temporary storage with *step-by-step synthetic
@@ -183,7 +210,8 @@ with dnd-kit; `lupa/editor_helpers.js` has the working helpers for `browser_repl
   landscape in a portrait frame = 4, square = 1) + a frame crossing the fold in its middle
   60% = 5. Apply the lowest, then sort photos into reading order by swaps, put a family
   photo (3+ faces) in the largest frame away from the fold and keep the rest in order,
-  then check faces against the fold with `facesVision` + crop (margin = face width + 10 px)
+  (only when that frame is at least 1.5× the median frame, otherwise all frames are equal
+  and order wins), then check faces against the fold with `facesVision` + crop (margin = face width + 10 px)
   and swap the nearest-in-time photo in until no face is on it. Look at every spread.
 - Changes save automatically; Undo works only until the panel autosaves.
 - Report what was moved to storage and any place chronology bent by a minute or two to
