@@ -16,7 +16,48 @@ Mac only for now.
 
 **[⬇ Download albuminator.skill](https://github.com/wronskyran-dev/albuminator/raw/main/albuminator.skill)** and add it to Claude as a skill.
 
-## How to use
+## Your steps, simply
+
+This is everything **you** do. Claude does the rest and tells you when it needs you.
+
+**Before you start (once)**
+1. Install the **Claude desktop app** on your Mac and sign in.
+2. Download **albuminator.skill** (link above) and add it in Claude as a skill.
+3. In the Claude app, press **+ → Add folder** and pick your trip photos folder.
+4. Want strangers removed from photos? Turn on **Computer use** in the Claude app settings.
+
+**Organizing the photos**
+5. Type: **"Run the albuminator on my trip photos."**
+6. Answer Claude's few questions: which folder, how to organize, remove strangers or not,
+   ask you first or just do it. If you chose to remove strangers, add a photo of each
+   family member or friend who must stay.
+7. Copy new photos into the folder any time and say **"sort the new photos"** (or
+   **"get the new photos from the album"** if they're in a Photos shared album).
+8. Look at the review page Claude sends you: keep its picks, or swap with one tap.
+9. Approve the suggested fixes (straightening, removing strangers) - or let Claude do
+   them if you chose "just do it". Your originals are always kept.
+
+**Making the printed book (Lupa)**
+10. Type: **"Make a Lupa album."** Look at the example layout rules and keep them,
+    change them, or write your own.
+11. Pick the cover photo and closing photo when Claude asks, and say yes to the book setup.
+12. Drag the upload folder Claude prepared into Lupa's upload page.
+13. Sign in to Lupa in the browser inside the Claude app, then let Claude arrange the
+    pages. Check the book and tell Claude anything you'd like changed.
+
+**Videos in the book (optional)**
+14. Open a YouTube channel and verify it by phone in YouTube Studio (once).
+15. Sign in to YouTube in the browser inside the Claude app.
+16. When Claude opens the upload window, pick the files it names (one day at a time).
+17. Approve the short captions for the QR-code page.
+
+**Finishing**
+18. Order the book in Lupa yourself (Claude never pays for anything).
+19. Say **"Give me the trip report."**
+
+You never open Terminal or run any script.
+
+## How it works (more detail)
 
 1. Download `albuminator.skill` (link above) and add it to Claude as a skill, and link Claude to your Mac (Claude desktop app, *Add folder*).
 2. Say: **"Run the albuminator on my trip photos."**

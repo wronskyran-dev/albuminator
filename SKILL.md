@@ -19,6 +19,14 @@ asking the user to do anything. Never tell the user to open Terminal or run a co
 The only optional thing the user does by hand is the one double-click that installs the
 folder watcher (see Watcher), and only if they want it.
 
+## Telling the user their part
+
+At the first run, and whenever the user asks "what do I need to do?", give them the short
+numbered list of their own steps from README.md ("Your steps, simply"), in their language,
+only the part that is next for them. At every point where Claude needs them (a question, a
+sign-in, picking files, dragging the upload folder, approving), say in one plain sentence
+exactly what to do and where; never send them to a command line.
+
 ## Start flow (first run on a folder)
 
 Ask these in one go (AskUserQuestion where available), then explain and create:
